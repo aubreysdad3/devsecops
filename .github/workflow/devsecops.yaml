@@ -1,0 +1,28 @@
+# .github/workflows/devsecops.yml
+name: DevSecOps Pipeline
+on: [push]
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          
+      - name: Build and push Docker images
+        run: |
+          docker build -t myapp-frontend ./frontend
+          docker build -t myapp-backend ./backend
+
+  deploy:
+    needs: security-scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to Kubernetes
+        run: |
+          kubectl apply -f k8s/
